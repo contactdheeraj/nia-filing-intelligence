@@ -57,7 +57,9 @@ def build_sources(chunks):
 
 @app.post("/ask")
 def ask(req: AskRequest):
+    _t = time.perf_counter()
     chunks = retriever.search(req.question, ticker=req.ticker, top_n=req.top_n)
+    retrieval_ms = round((time.perf_counter() - _t) * 1000)
     if not chunks:
         return {"answer": "No relevant filing content found.", "sources": []}
     context = format_context(chunks)
@@ -66,7 +68,7 @@ def ask(req: AskRequest):
         model=MODEL, max_tokens=1024, system=SYSTEM,
         messages=[{"role": "user", "content": user_msg}],
     )
-    return {"answer": resp.content[0].text, "sources": build_sources(chunks)}
+    return {"answer": resp.content[0].text, "sources": build_sources(chunks), "retrieval_ms": retrieval_ms}
 
 
 @app.post("/ask_stream")
