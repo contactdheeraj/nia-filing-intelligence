@@ -2,6 +2,7 @@
 
 from fastembed import TextEmbedding, SparseTextEmbedding
 from fastembed.rerank.cross_encoder import TextCrossEncoder
+import os
 import time
 import logging
 from qdrant_client import QdrantClient, models
@@ -26,6 +27,7 @@ class Retriever:
         self.sparse = SparseTextEmbedding(SPARSE_MODEL)
         self.reranker = TextCrossEncoder(RERANK_MODEL)
         self.client = QdrantClient(path="./qdrant_data")
+        self.use_reranker = os.getenv("USE_RERANKER", "true").lower() == "true"
 
     def search(self, query, ticker=None, top_n=TOP_N):
         """Return top_n reranked chunks for a query, optionally filtered by ticker."""
@@ -78,16 +80,18 @@ class Retriever:
         if not candidates:
             return []
 
-        # Rerank: score each candidate's content against the query.
-        docs = [p.payload["content"][:800] for p in candidates]
-        _t = time.perf_counter()
-        scores = list(self.reranker.rerank(query, docs))
-        self.t_rerank = time.perf_counter()-_t
-
-        # Pair candidates with rerank scores, sort high to low.
-        ranked = sorted(
-            zip(candidates, scores), key=lambda x: x[1], reverse=True
-        )
+        # Rerank if enabled, else keep RRF order from Qdrant.
+        if self.use_reranker:
+            docs = [p.payload["content"][:800] for p in candidates]
+            _t = time.perf_counter()
+            scores = list(self.reranker.rerank(query, docs))
+            self.t_rerank = time.perf_counter()-_t
+            ranked = sorted(
+                zip(candidates, scores), key=lambda x: x[1], reverse=True
+            )
+        else:
+            self.t_rerank = 0.0
+            ranked = [(p, p.score) for p in candidates]
 
         # Build clean output with metadata for citations.
         out = []
