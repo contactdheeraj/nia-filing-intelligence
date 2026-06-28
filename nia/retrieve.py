@@ -3,12 +3,14 @@
 from fastembed import TextEmbedding, SparseTextEmbedding
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 import time
+import logging
 from qdrant_client import QdrantClient, models
 
 COLLECTION = "nia_filings"
 DENSE_MODEL = "BAAI/bge-small-en-v1.5"
 SPARSE_MODEL = "Qdrant/bm25"
 RERANK_MODEL = "BAAI/bge-reranker-base"
+_log = logging.getLogger("uvicorn.error")
 
 # How many candidates hybrid search pulls before reranking.
 CANDIDATES = 10
@@ -31,7 +33,7 @@ class Retriever:
         _t = time.perf_counter()
         dense_q = list(self.dense.embed([query]))[0].tolist()
         sparse_q = list(self.sparse.embed([query]))[0]
-        print(f"[TIMING] embed {time.perf_counter()-_t:.3f}s", flush=True)
+        _log.info("[TIMING] embed %.3fs", time.perf_counter()-_t)
 
         # Optional metadata filter, e.g. restrict to one company.
         q_filter = None
@@ -71,7 +73,7 @@ class Retriever:
             with_payload=True,
         )
 
-        print(f"[TIMING] qdrant {time.perf_counter()-_t:.3f}s", flush=True)
+        _log.info("[TIMING] qdrant %.3fs", time.perf_counter()-_t)
         candidates = results.points
         if not candidates:
             return []
@@ -80,7 +82,7 @@ class Retriever:
         docs = [p.payload["content"][:800] for p in candidates]
         _t = time.perf_counter()
         scores = list(self.reranker.rerank(query, docs))
-        print(f"[TIMING] rerank {time.perf_counter()-_t:.3f}s", flush=True)
+        _log.info("[TIMING] rerank %.3fs", time.perf_counter()-_t)
 
         # Pair candidates with rerank scores, sort high to low.
         ranked = sorted(
