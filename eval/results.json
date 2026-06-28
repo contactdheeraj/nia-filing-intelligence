@@ -1,0 +1,152 @@
+{
+  "summary": {
+    "total": 10,
+    "recall@1": 0.9,
+    "recall@3": 1.0,
+    "retrieval_median_ms": 238,
+    "retrieval_mean_ms": 228,
+    "e2e_median_ms": 13110,
+    "e2e_mean_ms": 12845
+  },
+  "rows": [
+    {
+      "id": 1,
+      "ticker": "NVDA",
+      "expected_items": [
+        "1A",
+        "7"
+      ],
+      "top_item": "7",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 223,
+      "e2e_ms": 17640
+    },
+    {
+      "id": 2,
+      "ticker": "NVDA",
+      "expected_items": [
+        "7",
+        "1A"
+      ],
+      "top_item": "1A",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 244,
+      "e2e_ms": 5127
+    },
+    {
+      "id": 3,
+      "ticker": "AMD",
+      "expected_items": [
+        "1A",
+        "1"
+      ],
+      "top_item": "1",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 245,
+      "e2e_ms": 10703
+    },
+    {
+      "id": 4,
+      "ticker": "AMD",
+      "expected_items": [
+        "1A",
+        "1"
+      ],
+      "top_item": "1A",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 244,
+      "e2e_ms": 20480
+    },
+    {
+      "id": 5,
+      "ticker": "AVGO",
+      "expected_items": [
+        "1A"
+      ],
+      "top_item": "1A",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 202,
+      "e2e_ms": 14172
+    },
+    {
+      "id": 6,
+      "ticker": "AVGO",
+      "expected_items": [
+        "1A",
+        "7",
+        "8"
+      ],
+      "top_item": "7",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 250,
+      "e2e_ms": 9272
+    },
+    {
+      "id": 7,
+      "ticker": "PLTR",
+      "expected_items": [
+        "1A"
+      ],
+      "top_item": "1A",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 192,
+      "e2e_ms": 16886
+    },
+    {
+      "id": 8,
+      "ticker": "PLTR",
+      "expected_items": [
+        "1A"
+      ],
+      "top_item": "1C",
+      "match_rank": 2,
+      "hit@1": false,
+      "hit@3": true,
+      "retrieval_ms": 170,
+      "e2e_ms": 7132
+    },
+    {
+      "id": 9,
+      "ticker": "LITE",
+      "expected_items": [
+        "8",
+        "7",
+        "1A"
+      ],
+      "top_item": "8",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 280,
+      "e2e_ms": 12049
+    },
+    {
+      "id": 10,
+      "ticker": "LITE",
+      "expected_items": [
+        "1A",
+        "1"
+      ],
+      "top_item": "1A",
+      "match_rank": 1,
+      "hit@1": true,
+      "hit@3": true,
+      "retrieval_ms": 233,
+      "e2e_ms": 14992
+    }
+  ]
+}
