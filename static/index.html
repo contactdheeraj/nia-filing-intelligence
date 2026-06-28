@@ -171,6 +171,15 @@ body.speaking .beam{opacity:.5;animation:beamPulse 1.6s ease-in-out infinite}
 </style>
 </head>
 <body>
+<div id="pwgate" style="position:fixed;inset:0;z-index:9999;background:rgba(4,10,20,.92);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:monospace">
+  <div style="background:rgba(10,20,35,.9);border:1px solid rgba(95,214,245,.4);border-radius:14px;padding:34px 30px;max-width:360px;width:90%;text-align:center;box-shadow:0 0 50px rgba(95,214,245,.25)">
+    <div style="color:#5FD6F5;letter-spacing:3px;font-size:13px;margin-bottom:8px">NIA // SECURE DEMO</div>
+    <div style="color:#9FB4C8;font-size:12px;margin-bottom:20px">Enter access password to continue</div>
+    <input id="pwinput" type="password" placeholder="password" style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(95,214,245,.3);background:rgba(0,0,0,.4);color:#EAF6FF;font-family:monospace;font-size:14px;text-align:center;outline:none" />
+    <div id="pwerr" style="color:#FF7B7B;font-size:12px;height:16px;margin:8px 0"></div>
+    <button id="pwbtn" style="width:100%;padding:12px;border:0;border-radius:8px;background:linear-gradient(100deg,#1FB6D6,#066C88);color:#fff;font-family:monospace;letter-spacing:1px;font-size:14px;cursor:pointer">UNLOCK →</button>
+  </div>
+</div>
 <div class="cityimg"></div>
 <div class="city"></div>
 <div class="skyline"></div>
@@ -284,7 +293,8 @@ async function ask(){
   statusEl.textContent='QUERYING INDEX...';setSpeaking(true);startLatency();let raw='';
   try{
     const res=await fetch('/ask_stream',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({question:question,ticker:tEl.value||null})});
+      body:JSON.stringify({question:question,ticker:tEl.value||null,password:DEMO_PW})});
+    if(res.status===401){statusEl.textContent='ACCESS DENIED';setSpeaking(false);goEl.disabled=false;showGate();return;}
     const reader=res.body.getReader();const dec=new TextDecoder();let buf='';
     while(true){const {done,value}=await reader.read();if(done)break;
       buf+=dec.decode(value,{stream:true});const parts=buf.split('\n\n');buf=parts.pop();
@@ -300,6 +310,35 @@ async function ask(){
 }
 goEl.addEventListener('click',ask);
 qEl.addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
+</script>
+
+<script>
+let DEMO_PW = sessionStorage.getItem('nia_pw') || '';
+const pwgate=document.getElementById('pwgate');
+const pwinput=document.getElementById('pwinput');
+const pwbtn=document.getElementById('pwbtn');
+const pwerr=document.getElementById('pwerr');
+function showGate(){pwgate.style.display='flex';pwinput.value='';pwinput.focus();}
+function hideGate(){pwgate.style.display='none';}
+async function tryUnlock(){
+  const pw=pwinput.value.trim();if(!pw){pwerr.textContent='Enter a password';return;}
+  pwbtn.disabled=true;pwerr.textContent='';
+  try{
+    const r=await fetch('/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    if(r.ok){DEMO_PW=pw;sessionStorage.setItem('nia_pw',pw);hideGate();}
+    else{pwerr.textContent='Incorrect password';}
+  }catch(e){pwerr.textContent='Connection error';}
+  pwbtn.disabled=false;
+}
+pwbtn.addEventListener('click',tryUnlock);
+pwinput.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock();});
+// if a stored pw exists, validate silently; else show gate
+(async()=>{
+  if(DEMO_PW){
+    try{const r=await fetch('/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:DEMO_PW})});
+      if(r.ok){hideGate();}else{showGate();}}catch(e){showGate();}
+  } else { showGate(); }
+})();
 </script>
 </body>
 </html>

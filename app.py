@@ -28,12 +28,22 @@ app.add_middleware(
 
 retriever = Retriever()
 client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "")
+
+from fastapi import HTTPException
+def check_pw(pw):
+    if not DEMO_PASSWORD or pw != DEMO_PASSWORD:
+        raise HTTPException(status_code=401, detail="Invalid or missing demo password")
 
 
 class AskRequest(BaseModel):
     question: str
     ticker: str | None = None
     top_n: int = 6
+    password: str | None = None
+
+class AuthRequest(BaseModel):
+    password: str
 
 
 def build_sources(chunks):
@@ -55,8 +65,14 @@ def build_sources(chunks):
     return sources
 
 
+@app.post("/auth")
+def auth(req: AuthRequest):
+    check_pw(req.password)
+    return {"ok": True}
+
 @app.post("/ask")
 def ask(req: AskRequest):
+    check_pw(req.password)
     _t = time.perf_counter()
     chunks = retriever.search(req.question, ticker=req.ticker, top_n=req.top_n)
     retrieval_ms = round((time.perf_counter() - _t) * 1000)
@@ -73,6 +89,7 @@ def ask(req: AskRequest):
 
 @app.post("/ask_stream")
 def ask_stream(req: AskRequest):
+    check_pw(req.password)
     # Time the retrieval stage for real telemetry.
     t0 = time.perf_counter()
     chunks = retriever.search(req.question, ticker=req.ticker, top_n=req.top_n)
