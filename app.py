@@ -88,6 +88,9 @@ def ask_stream(req: AskRequest):
         stats = {
             "type": "stats",
             "retrieval_ms": retrieval_ms,
+            "embed_ms": round(retriever.t_embed * 1000),
+            "qdrant_ms": round(retriever.t_qdrant * 1000),
+            "rerank_ms": round(retriever.t_rerank * 1000),
             "candidates": CANDIDATES,
             "returned": len(sources),
             "top_score": round(top_score, 2),

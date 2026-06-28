@@ -33,7 +33,7 @@ class Retriever:
         _t = time.perf_counter()
         dense_q = list(self.dense.embed([query]))[0].tolist()
         sparse_q = list(self.sparse.embed([query]))[0]
-        _log.info("[TIMING] embed %.3fs", time.perf_counter()-_t)
+        self.t_embed = time.perf_counter()-_t
 
         # Optional metadata filter, e.g. restrict to one company.
         q_filter = None
@@ -73,7 +73,7 @@ class Retriever:
             with_payload=True,
         )
 
-        _log.info("[TIMING] qdrant %.3fs", time.perf_counter()-_t)
+        self.t_qdrant = time.perf_counter()-_t
         candidates = results.points
         if not candidates:
             return []
@@ -82,7 +82,7 @@ class Retriever:
         docs = [p.payload["content"][:800] for p in candidates]
         _t = time.perf_counter()
         scores = list(self.reranker.rerank(query, docs))
-        _log.info("[TIMING] rerank %.3fs", time.perf_counter()-_t)
+        self.t_rerank = time.perf_counter()-_t
 
         # Pair candidates with rerank scores, sort high to low.
         ranked = sorted(
