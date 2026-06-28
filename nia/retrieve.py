@@ -2,6 +2,7 @@
 
 from fastembed import TextEmbedding, SparseTextEmbedding
 from fastembed.rerank.cross_encoder import TextCrossEncoder
+import time
 from qdrant_client import QdrantClient, models
 
 COLLECTION = "nia_filings"
@@ -27,8 +28,10 @@ class Retriever:
     def search(self, query, ticker=None, top_n=TOP_N):
         """Return top_n reranked chunks for a query, optionally filtered by ticker."""
         # Embed the query into both vector types.
+        _t = time.perf_counter()
         dense_q = list(self.dense.embed([query]))[0].tolist()
         sparse_q = list(self.sparse.embed([query]))[0]
+        print(f"[TIMING] embed {time.perf_counter()-_t:.3f}s", flush=True)
 
         # Optional metadata filter, e.g. restrict to one company.
         q_filter = None
@@ -43,6 +46,7 @@ class Retriever:
             )
 
         # Hybrid search: run both vectors as prefetch, fuse with RRF.
+        _t = time.perf_counter()
         results = self.client.query_points(
             collection_name=COLLECTION,
             prefetch=[
@@ -67,13 +71,16 @@ class Retriever:
             with_payload=True,
         )
 
+        print(f"[TIMING] qdrant {time.perf_counter()-_t:.3f}s", flush=True)
         candidates = results.points
         if not candidates:
             return []
 
         # Rerank: score each candidate's content against the query.
         docs = [p.payload["content"][:800] for p in candidates]
+        _t = time.perf_counter()
         scores = list(self.reranker.rerank(query, docs))
+        print(f"[TIMING] rerank {time.perf_counter()-_t:.3f}s", flush=True)
 
         # Pair candidates with rerank scores, sort high to low.
         ranked = sorted(
